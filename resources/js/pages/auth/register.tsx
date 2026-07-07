@@ -21,12 +21,12 @@ export default function Register({ passwordRules }: Props) {
                 {...store.form()}
                 resetOnSuccess={['password', 'password_confirmation']}
                 disableWhileProcessing
-                className="flex flex-col gap-6"
+                className="flex flex-col gap-5"
             >
                 {({ processing, errors }) => (
                     <>
                         <div className="grid gap-5">
-                            <div className="grid gap-2">
+                            <div className="grid gap-1.5">
                                 <Label htmlFor="name">Full name</Label>
                                 <Input
                                     id="name"
@@ -37,14 +37,12 @@ export default function Register({ passwordRules }: Props) {
                                     autoComplete="name"
                                     name="name"
                                     placeholder="John Doe"
+                                    className="h-11"
                                 />
-                                <InputError
-                                    message={errors.name}
-                                    className="mt-2"
-                                />
+                                <InputError message={errors.name} />
                             </div>
 
-                            <div className="grid gap-2">
+                            <div className="grid gap-1.5">
                                 <Label htmlFor="email">Email address</Label>
                                 <Input
                                     id="email"
@@ -54,11 +52,12 @@ export default function Register({ passwordRules }: Props) {
                                     autoComplete="email"
                                     name="email"
                                     placeholder="you@example.com"
+                                    className="h-11"
                                 />
                                 <InputError message={errors.email} />
                             </div>
 
-                            <div className="grid gap-2">
+                            <div className="grid gap-1.5">
                                 <Label htmlFor="password">Password</Label>
                                 <PasswordInput
                                     id="password"
@@ -67,12 +66,13 @@ export default function Register({ passwordRules }: Props) {
                                     autoComplete="new-password"
                                     name="password"
                                     placeholder="Create a password"
+                                    className="h-11"
                                     passwordrules={passwordRules}
                                 />
                                 <InputError message={errors.password} />
                             </div>
 
-                            <div className="grid gap-2">
+                            <div className="grid gap-1.5">
                                 <Label htmlFor="password_confirmation">
                                     Confirm password
                                 </Label>
@@ -83,6 +83,7 @@ export default function Register({ passwordRules }: Props) {
                                     autoComplete="new-password"
                                     name="password_confirmation"
                                     placeholder="Confirm your password"
+                                    className="h-11"
                                     passwordrules={passwordRules}
                                 />
                                 <InputError
@@ -92,7 +93,7 @@ export default function Register({ passwordRules }: Props) {
 
                             <Button
                                 type="submit"
-                                className="mt-2 w-full"
+                                className="h-11 w-full text-sm font-semibold"
                                 tabIndex={5}
                                 data-test="register-user-button"
                             >
@@ -103,8 +104,12 @@ export default function Register({ passwordRules }: Props) {
 
                         <div className="text-center text-sm text-muted-foreground">
                             Already have an account?{' '}
-                            <TextLink href={login()} tabIndex={6}>
-                                Log in
+                            <TextLink
+                                href={login()}
+                                tabIndex={6}
+                                className="font-medium text-purple-600 no-underline hover:text-purple-700 hover:underline dark:text-purple-400 dark:hover:text-purple-300"
+                            >
+                                Sign in
                             </TextLink>
                         </div>
                     </>
@@ -115,6 +120,6 @@ export default function Register({ passwordRules }: Props) {
 }
 
 Register.layout = {
-    title: 'Get started for free',
-    description: 'Create your account to start generating content',
+    title: 'Create an account',
+    description: 'Get started with your free account today',
 };

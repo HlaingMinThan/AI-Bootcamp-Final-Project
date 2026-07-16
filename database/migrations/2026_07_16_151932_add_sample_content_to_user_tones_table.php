@@ -11,9 +11,8 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('user_tones', function (Blueprint $table) {
-            $table->id();
-            $table->timestamps();
+        Schema::table('user_tones', function (Blueprint $table) {
+            $table->text('sample_content')->nullable()->after('description');
         });
     }
 
@@ -22,6 +21,8 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('user_tones');
+        Schema::table('user_tones', function (Blueprint $table) {
+            $table->dropColumn('sample_content');
+        });
     }
 };

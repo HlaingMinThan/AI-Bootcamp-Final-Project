@@ -15,6 +15,7 @@ class UserTone extends Model
         'user_id',
         'name',
         'description',
+        'sample_content',
     ];
 
     public function user(): BelongsTo

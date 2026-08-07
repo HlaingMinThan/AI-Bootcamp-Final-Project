@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { BookOpen, CreditCard, FolderGit2, LayoutGrid, Palette } from 'lucide-react';
+import { BookOpen, CreditCard, FolderGit2, LayoutGrid, Palette, Sparkles } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavFooter } from '@/components/nav-footer';
 import { NavMain } from '@/components/nav-main';
@@ -15,6 +15,7 @@ import {
 } from '@/components/ui/sidebar';
 import { dashboard } from '@/routes';
 import { index as billingIndex } from '@/routes/billing';
+import { create as generateCreate } from '@/routes/generate';
 import { index as tonesIndex } from '@/routes/tones';
 import type { NavItem } from '@/types';
 
@@ -23,6 +24,11 @@ const mainNavItems: NavItem[] = [
         title: 'Dashboard',
         href: dashboard(),
         icon: LayoutGrid,
+    },
+    {
+        title: 'Generate',
+        href: generateCreate(),
+        icon: Sparkles,
     },
     {
         title: 'Tones',

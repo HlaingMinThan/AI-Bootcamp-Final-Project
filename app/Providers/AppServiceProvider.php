@@ -2,6 +2,10 @@
 
 namespace App\Providers;
 
+use App\Models\Generation;
+use App\Models\UserTone;
+use App\Policies\GenerationPolicy;
+use App\Policies\TonePolicy;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
@@ -26,7 +30,8 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->configureDefaults();
 
-        Gate::policy(\App\Models\UserTone::class, \App\Policies\TonePolicy::class);
+        Gate::policy(UserTone::class, TonePolicy::class);
+        Gate::policy(Generation::class, GenerationPolicy::class);
     }
 
     /**

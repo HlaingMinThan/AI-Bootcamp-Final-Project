@@ -47,6 +47,11 @@ class User extends Authenticatable implements PasskeyUser
         return $this->hasMany(UserTone::class);
     }
 
+    public function generations(): HasMany
+    {
+        return $this->hasMany(Generation::class);
+    }
+
     public function creditTransactions(): HasMany
     {
         return $this->hasMany(CreditTransaction::class);

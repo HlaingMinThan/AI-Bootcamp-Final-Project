@@ -1,5 +1,5 @@
-import { Link } from '@inertiajs/react';
-import { BookOpen, CreditCard, FolderGit2, LayoutGrid, Palette, Sparkles } from 'lucide-react';
+import { Link, usePage } from '@inertiajs/react';
+import { BookOpen, Clock, CreditCard, FolderGit2, LayoutGrid, Palette, Shield, Sparkles } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavFooter } from '@/components/nav-footer';
 import { NavMain } from '@/components/nav-main';
@@ -31,6 +31,11 @@ const mainNavItems: NavItem[] = [
         icon: Sparkles,
     },
     {
+        title: 'History',
+        href: '/history',
+        icon: Clock,
+    },
+    {
         title: 'Tones',
         href: tonesIndex(),
         icon: Palette,
@@ -55,7 +60,22 @@ const footerNavItems: NavItem[] = [
     },
 ];
 
+const adminNavItems: NavItem[] = [
+    {
+        title: 'Manage Users',
+        href: '/admin/users',
+        icon: Shield,
+    },
+    {
+        title: 'All Transactions',
+        href: '/admin/transactions',
+        icon: CreditCard,
+    },
+];
+
 export function AppSidebar() {
+    const { auth } = usePage<{ auth: { user: { is_admin: boolean } } }>().props;
+
     return (
         <Sidebar collapsible="icon" variant="inset">
             <SidebarHeader>
@@ -72,6 +92,7 @@ export function AppSidebar() {
 
             <SidebarContent>
                 <NavMain items={mainNavItems} />
+                {auth.user.is_admin && <NavMain items={adminNavItems} label="Admin" />}
             </SidebarContent>
 
             <SidebarFooter>

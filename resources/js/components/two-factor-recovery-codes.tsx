@@ -11,6 +11,7 @@ import {
     CardTitle,
 } from '@/components/ui/card';
 import { regenerateRecoveryCodes } from '@/routes/two-factor';
+import { toForm } from '@/wayfinder';
 
 type Props = {
     recoveryCodesList: string[];
@@ -81,7 +82,7 @@ export default function TwoFactorRecoveryCodes({
 
                     {canRegenerateCodes && (
                         <Form
-                            {...regenerateRecoveryCodes.form()}
+                            {...toForm(regenerateRecoveryCodes())}
                             options={{ preserveScroll: true }}
                             onSuccess={fetchRecoveryCodes}
                         >

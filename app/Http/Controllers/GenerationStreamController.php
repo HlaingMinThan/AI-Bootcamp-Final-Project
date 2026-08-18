@@ -68,6 +68,7 @@ class GenerationStreamController extends Controller
                     1,
                     'Refund — generation stream failure',
                     type: TransactionType::Refund,
+                    generation: $generation,
                 );
 
                 $send(['error' => 'Generation failed. Your credit has been refunded. ('.$e->getMessage().')']);

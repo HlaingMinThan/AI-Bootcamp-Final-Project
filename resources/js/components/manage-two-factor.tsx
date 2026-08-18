@@ -7,6 +7,7 @@ import TwoFactorSetupModal from '@/components/two-factor-setup-modal';
 import { Button } from '@/components/ui/button';
 import { useTwoFactorAuth } from '@/hooks/use-two-factor-auth';
 import { disable, enable } from '@/routes/two-factor';
+import { toForm } from '@/wayfinder';
 
 export type Props = {
     canManageTwoFactor?: boolean;
@@ -60,7 +61,7 @@ export default function ManageTwoFactor(props: Props) {
                     </p>
 
                     <div className="relative inline">
-                        <Form {...disable.form()}>
+                        <Form {...toForm(disable())}>
                             {({ processing }) => (
                                 <Button
                                     variant="destructive"
@@ -96,7 +97,7 @@ export default function ManageTwoFactor(props: Props) {
                             </Button>
                         ) : (
                             <Form
-                                {...enable.form()}
+                                {...toForm(enable())}
                                 onSuccess={() => setShowSetupModal(true)}
                             >
                                 {({ processing }) => (

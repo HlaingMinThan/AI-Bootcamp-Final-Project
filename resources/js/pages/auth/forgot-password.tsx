@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { login } from '@/routes';
 import { email } from '@/routes/password';
+import { toForm } from '@/wayfinder';
 
 export default function ForgotPassword({ status }: { status?: string }) {
     return (
@@ -21,7 +22,7 @@ export default function ForgotPassword({ status }: { status?: string }) {
             )}
 
             <div className="space-y-6">
-                <Form {...email.form()}>
+                <Form {...toForm(email())}>
                     {({ processing, errors }) => (
                         <>
                             <div className="grid gap-2">

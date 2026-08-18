@@ -1,8 +1,16 @@
-import { Head } from '@inertiajs/react';
-import { AlertCircle, CheckCircle, ClipboardCopy, Loader2, RotateCcw, Sparkles } from 'lucide-react';
+import { Head, router, usePage } from '@inertiajs/react';
+import { AlertCircle, ArrowLeft, CheckCircle, ClipboardCopy, Edit3, Loader2, RotateCcw, Save, Sparkles, Trash2, X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
 
 type Generation = {
     id: number;
@@ -11,6 +19,7 @@ type Generation = {
     user_prompt: string;
     tone_snapshot: string | null;
     ai_content: string | null;
+    edited_content: string | null;
     status: string;
     credits_used: number;
     created_at: string;
@@ -39,20 +48,34 @@ const languageLabels: Record<string, string> = {
 };
 
 export default function HistoryShow({ generation, autostream }: Props) {
+    const { flash } = usePage<{ flash: { success?: string; error?: string } }>().props;
     const [streamedContent, setStreamedContent] = useState('');
     const [status, setStatus] = useState(generation.status);
     const [error, setError] = useState<string | null>(null);
+    const [isEditing, setIsEditing] = useState(false);
+    const [editedContent, setEditedContent] = useState(generation.edited_content || generation.ai_content || '');
+    const [saving, setSaving] = useState(false);
+    const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+    const [deleting, setDeleting] = useState(false);
     const streamStarted = useRef(false);
     const statusRef = useRef(status);
     const contentRef = useRef<HTMLDivElement>(null);
 
-    // Keep ref in sync so event handlers always read the latest status
     statusRef.current = status;
 
     const displayContent =
-        status === 'completed' && generation.ai_content
-            ? generation.ai_content
-            : streamedContent;
+        isEditing
+            ? editedContent
+            : generation.edited_content
+                ? generation.edited_content
+                : status === 'completed' && generation.ai_content
+                    ? generation.ai_content
+                    : streamedContent;
+
+    useEffect(() => {
+        if (flash?.success) toast.success(flash.success);
+        if (flash?.error) toast.error(flash.error);
+    }, [flash]);
 
     const startStream = useCallback(() => {
         if (streamStarted.current) return;
@@ -87,7 +110,6 @@ export default function HistoryShow({ generation, autostream }: Props) {
 
         source.onerror = () => {
             source.close();
-            // Only set error if not already finished
             if (statusRef.current !== 'completed' && statusRef.current !== 'failed') {
                 setError('Connection to server lost. Please refresh the page.');
                 setStatus('failed');
@@ -104,7 +126,6 @@ export default function HistoryShow({ generation, autostream }: Props) {
         }
     }, [autostream, status, startStream]);
 
-    // Auto-scroll as content streams in
     useEffect(() => {
         if (contentRef.current && status === 'streaming') {
             contentRef.current.scrollTop = contentRef.current.scrollHeight;
@@ -112,10 +133,42 @@ export default function HistoryShow({ generation, autostream }: Props) {
     }, [streamedContent, status]);
 
     function handleCopy() {
-        if (displayContent) {
-            navigator.clipboard.writeText(displayContent);
+        const content = generation.edited_content || generation.ai_content || streamedContent;
+        if (content) {
+            navigator.clipboard.writeText(content);
             toast.success('Content copied to clipboard');
         }
+    }
+
+    function handleEdit() {
+        setEditedContent(generation.edited_content || generation.ai_content || '');
+        setIsEditing(true);
+    }
+
+    function handleCancelEdit() {
+        setIsEditing(false);
+    }
+
+    function handleSave() {
+        setSaving(true);
+        router.put(`/history/${generation.id}`, {
+            edited_content: editedContent,
+        }, {
+            onSuccess: () => {
+                setIsEditing(false);
+            },
+            onFinish: () => setSaving(false),
+        });
+    }
+
+    function handleDelete() {
+        setDeleting(true);
+        router.delete(`/history/${generation.id}`, {
+            onFinish: () => {
+                setDeleting(false);
+                setShowDeleteDialog(false);
+            },
+        });
     }
 
     return (
@@ -124,18 +177,25 @@ export default function HistoryShow({ generation, autostream }: Props) {
             <div className="flex h-full flex-1 flex-col gap-6 overflow-x-auto rounded-xl p-4">
                 {/* Header */}
                 <div className="flex items-center justify-between">
-                    <div>
-                        <h2 className="text-xl font-semibold">
-                            {contentTypeLabels[generation.content_type] || generation.content_type}
-                        </h2>
-                        <div className="mt-1 flex items-center gap-3 text-sm text-muted-foreground">
-                            <span>{languageLabels[generation.output_language] || generation.output_language}</span>
-                            {generation.tone?.name && (
-                                <>
-                                    <span>&middot;</span>
-                                    <span>Tone: {generation.tone.name}</span>
-                                </>
-                            )}
+                    <div className="flex items-center gap-3">
+                        <Button variant="ghost" size="sm" asChild>
+                            <a href="/history">
+                                <ArrowLeft className="size-4" />
+                            </a>
+                        </Button>
+                        <div>
+                            <h2 className="text-xl font-semibold">
+                                {contentTypeLabels[generation.content_type] || generation.content_type}
+                            </h2>
+                            <div className="mt-1 flex items-center gap-3 text-sm text-muted-foreground">
+                                <span>{languageLabels[generation.output_language] || generation.output_language}</span>
+                                {generation.tone?.name && (
+                                    <>
+                                        <span>&middot;</span>
+                                        <span>Tone: {generation.tone.name}</span>
+                                    </>
+                                )}
+                            </div>
                         </div>
                     </div>
                     <StatusBadge status={status} />
@@ -189,8 +249,19 @@ export default function HistoryShow({ generation, autostream }: Props) {
                         </div>
                     )}
 
-                    {/* Content Output */}
-                    {displayContent && (
+                    {/* Edit Mode */}
+                    {isEditing && (
+                        <div className="p-6">
+                            <textarea
+                                className="w-full min-h-[250px] rounded-lg border border-sidebar-border/70 bg-transparent p-4 text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-primary dark:border-sidebar-border"
+                                value={editedContent}
+                                onChange={(e) => setEditedContent(e.target.value)}
+                            />
+                        </div>
+                    )}
+
+                    {/* Content Output (non-edit mode) */}
+                    {!isEditing && displayContent && (
                         <div className="p-6">
                             <div className="prose prose-sm dark:prose-invert max-w-none whitespace-pre-wrap leading-relaxed">
                                 {displayContent}
@@ -218,20 +289,56 @@ export default function HistoryShow({ generation, autostream }: Props) {
                             </div>
                         </div>
                     )}
+
+                    {/* Edited indicator */}
+                    {!isEditing && generation.edited_content && status === 'completed' && (
+                        <div className="border-t border-sidebar-border/70 px-4 py-2 dark:border-sidebar-border">
+                            <p className="text-xs text-muted-foreground">This content has been edited.</p>
+                        </div>
+                    )}
                 </div>
 
                 {/* Action Buttons */}
-                {status === 'completed' && displayContent && (
-                    <div className="flex items-center gap-2">
-                        <Button variant="outline" size="sm" onClick={handleCopy}>
-                            <ClipboardCopy className="size-3.5" />
-                            Copy to Clipboard
+                {status === 'completed' && displayContent && !isEditing && (
+                    <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                            <Button variant="outline" size="sm" onClick={handleCopy}>
+                                <ClipboardCopy className="size-3.5" />
+                                Copy to Clipboard
+                            </Button>
+                            <Button variant="outline" size="sm" onClick={handleEdit}>
+                                <Edit3 className="size-3.5" />
+                                Edit
+                            </Button>
+                            <Button variant="outline" size="sm" asChild>
+                                <a href="/generate">
+                                    <RotateCcw className="size-3.5" />
+                                    Generate Another
+                                </a>
+                            </Button>
+                        </div>
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => setShowDeleteDialog(true)}
+                            className="text-destructive hover:bg-destructive hover:text-white"
+                        >
+                            <Trash2 className="size-3.5" />
+                            Delete
                         </Button>
-                        <Button variant="outline" size="sm" asChild>
-                            <a href="/generate">
-                                <RotateCcw className="size-3.5" />
-                                Generate Another
-                            </a>
+                    </div>
+                )}
+
+                {/* Edit Mode Buttons */}
+                {isEditing && (
+                    <div className="flex items-center gap-2">
+                        <Button size="sm" onClick={handleSave} disabled={saving}>
+                            <Save className="size-3.5" />
+                            {saving ? 'Saving...' : 'Save Changes'}
+                        </Button>
+                        <Button variant="outline" size="sm" onClick={handleCancelEdit}>
+                            <X className="size-3.5" />
+                            Cancel
                         </Button>
                     </div>
                 )}
@@ -247,6 +354,25 @@ export default function HistoryShow({ generation, autostream }: Props) {
                     </div>
                 )}
             </div>
+
+            <Dialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>Delete Generation</DialogTitle>
+                        <DialogDescription>
+                            Are you sure you want to delete this generation? This action cannot be undone.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <DialogFooter>
+                        <Button variant="outline" onClick={() => setShowDeleteDialog(false)}>
+                            Cancel
+                        </Button>
+                        <Button variant="destructive" onClick={handleDelete} disabled={deleting}>
+                            {deleting ? 'Deleting...' : 'Delete'}
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
         </>
     );
 }
